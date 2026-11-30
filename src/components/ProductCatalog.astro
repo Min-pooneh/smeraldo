@@ -2,6 +2,7 @@
 import { Image } from 'astro:assets';
 import { getCollection, render } from 'astro:content';
 import Bow from './Bow.astro';
+import Loading from './Loading.astro';
 import hero from '../assets/gloss-new.webp';
 import lipstickSwatches from '../assets/liquid-lipstick-swatches.webp';
 import '../styles/products.css';
@@ -69,6 +70,7 @@ const renderedProducts = await Promise.all(products.map(async product => ({ prod
     <title>{currentCategory?.data.name ?? 'Our Products'} | Smeraldo</title>
   </head>
   <body class="shop-page">
+    <Loading />
     <section class="shop-hero">
       <div class:list={['shop-hero-art', { 'has-banner': currentCategory?.data.banner }]} aria-hidden="true"><Image src={currentCategory?.data.banner ?? currentCategory?.data.image ?? hero} alt="" loading="eager" /></div>
       <header class="shop-header shop-wrap">
@@ -136,6 +138,9 @@ const renderedProducts = await Promise.all(products.map(async product => ({ prod
       const updateModalImage = (image: HTMLImageElement) => {
         modalImage.src = image.currentSrc || image.src;
         modalImage.alt = image.alt;
+        const imageStyle = getComputedStyle(image);
+        modalImage.style.objectFit = imageStyle.objectFit;
+        modalImage.style.objectPosition = imageStyle.objectPosition;
         modalImage.classList.remove('is-changing');
         void modalImage.offsetWidth;
         modalImage.classList.add('is-changing');
@@ -202,6 +207,16 @@ const renderedProducts = await Promise.all(products.map(async product => ({ prod
         const buttons = card.querySelectorAll<HTMLButtonElement>('[data-select-color]');
         const photos = card.querySelectorAll<HTMLImageElement>('.shop-photo img');
         const photoArea = card.querySelector<HTMLElement>('.shop-photo')!;
+        const updatePhotoLoading = () => {
+          const visibleImage = [...photos].find(photo => !photo.hidden);
+          photoArea.classList.toggle('is-loading', !!visibleImage && !visibleImage.complete);
+        };
+        photos.forEach(photo => {
+          photo.addEventListener('load', updatePhotoLoading);
+          photo.addEventListener('error', updatePhotoLoading);
+        });
+        new MutationObserver(updatePhotoLoading).observe(photoArea, { subtree: true, attributes: true, attributeFilter: ['hidden'] });
+        updatePhotoLoading();
         photoArea.addEventListener('click', event => {
           if ((event.target as HTMLElement).closest('button')) return;
           const visibleImage = [...photos].find(photo => !photo.hidden);
