@@ -12,7 +12,7 @@ const products = defineCollection({
     price: z.string().optional(),
     available: z.boolean().default(true),
     image: image().optional(),
-    gallery: z.array(z.object({ image: image(), label: z.string() })).optional(),
+    gallery: z.array(z.object({ image: image(), label: z.string(), available: z.boolean().default(true) })).optional(),
     originalPrice: z.string().optional(),
     colors: z.array(z.object({ name: z.string(), hex: z.string().regex(/^#[0-9a-fA-F]{6}$/), available: z.boolean().default(true), image: image().optional(), modelImage: image().optional() })).optional(),
   }),

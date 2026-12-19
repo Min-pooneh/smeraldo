@@ -90,19 +90,21 @@ const renderedProducts = await Promise.all(products.map(async product => ({ prod
       <div class="shop-grid">
          {renderedProducts.map(({ product, Content }, index) => {
             const colors = [...(product.data.colors ?? [])].sort((a, b) => Number(!a.available) - Number(!b.available));
+            const gallery = [...(product.data.gallery ?? [])].sort((a, b) => Number(!a.available) - Number(!b.available));
             const firstColorWithImage = colors.findIndex(color => color.image);
             const initialColor = product.data.image ? -1 : firstColorWithImage;
-           const isUnavailable = !product.data.available || (initialColor !== -1 && colors[initialColor]?.available === false);
+            const initialGallery = colors.length === 0 && gallery.length > 0 ? 0 : -1;
+           const isUnavailable = !product.data.available || (initialColor !== -1 && colors[initialColor]?.available === false) || (initialGallery !== -1 && gallery[initialGallery]?.available === false);
           return <article data-product-available={product.data.available} class:list={['shop-card', { 'is-unavailable': isUnavailable, 'drohoo-lipstick': product.id === 'drohoo-liquid-lipstick', 'drohoo-gloss': product.id === 'drohoo-lip-gloss', 'drohoo-balm': product.id === 'drohoo-thermal-lip-balm', 'eyeshadow-palette': product.id === 'eyeshadow-palette', 'doll-product': product.id === 'doll-20cm', 'watch-product': product.id === 'walar-watch', 'star-bracelet': product.id === 'star-bracelet' || product.id === 'leaf-bracelet' || product.id.startsWith('earrings-') || product.id === 'blood-orange-toner' || product.id === 'bioaqua-micellar' || product.id === 'portable-wipes' || product.id === 'brown-lip-tint' || product.id === 'eyeshadow-9' || product.id === 'eyeshadow-35' || product.id === 'face-gems' || product.id === 'sheet-mask' || product.id === 'hot-water-bottle' || product.id.endsWith('-kanzashi') || product.id === 'chili-hair-clip' || product.id.endsWith('-necklace') }]}>
           <div class:list={['shop-photo', { 'square-product': product.id === 'lechic-brown-eyeliner' || product.id === 'kuromi-hair-ties', 'manicure-photo': product.id === 'manicure-set' }]}>
             {product.data.image && <Image src={product.data.image} alt={product.data.title} loading={index < 2 ? 'eager' : 'lazy'} data-default-image />}
              {colors.map((color, colorIndex) => color.image && <Image src={color.image} alt={`${product.data.title} - ${color.name}`} loading={initialColor === colorIndex && index < 2 ? 'eager' : 'lazy'} data-color-image={colorIndex} hidden={initialColor !== colorIndex} />)}
             {product.id === 'drohoo-liquid-lipstick' && <Image src={lipstickSwatches} alt="تست رنگ رژ لب مایع روی دست" loading="lazy" data-swatch-image hidden />}
              {colors.map((color, colorIndex) => color.modelImage && <Image src={color.modelImage} alt={`${product.data.title} ${color.name} ${product.id === 'manicure-set' ? 'باز' : 'روی دست'}`} loading="lazy" data-color-image={colorIndex} data-model-image hidden />)}
-            {product.data.gallery?.map((photo, photoIndex) => <Image src={photo.image} alt={`${product.data.title} - ${photo.label}`} loading={photoIndex === 0 && index < 2 ? 'eager' : 'lazy'} data-gallery-image={photoIndex} hidden={photoIndex !== 0} />)}
-            {!product.data.image && firstColorWithImage === -1 && !product.data.gallery?.length && <span class="shop-no-image">Image coming soon</span>}
-            {product.data.gallery && product.data.gallery.length > 1 && <div class="gallery-controls" role="group" aria-label={`تصاویر ${product.data.title}`}>
-              {product.data.gallery.map((photo, photoIndex) => <button type="button" data-gallery-select={photoIndex} aria-label={photo.label} aria-pressed={photoIndex === 0} title={photo.label}></button>)}
+            {gallery.map((photo, photoIndex) => <Image src={photo.image} alt={`${product.data.title} - ${photo.label}`} loading={photoIndex === 0 && index < 2 ? 'eager' : 'lazy'} data-gallery-image={photoIndex} hidden={photoIndex !== 0} />)}
+            {!product.data.image && firstColorWithImage === -1 && !gallery.length && <span class="shop-no-image">Image coming soon</span>}
+            {gallery.length > 1 && <div class="gallery-controls" role="group" aria-label={`تصاویر ${product.data.title}`}>
+              {gallery.map((photo, photoIndex) => <button type="button" data-gallery-select={photoIndex} data-available={photo.available} aria-label={photo.label} aria-pressed={photoIndex === 0} title={photo.label}></button>)}
             </div>}
              {colors.map((color, colorIndex) => color.modelImage && <div class="gallery-controls color-gallery" role="group" aria-label={`تصاویر ${color.name}`} data-color-gallery={colorIndex} hidden={initialColor !== colorIndex}>
               <button type="button" data-color-view="product" aria-label="عکس محصول" aria-pressed="true" title="عکس محصول"></button>
@@ -263,6 +265,7 @@ const renderedProducts = await Promise.all(products.map(async product => ({ prod
         galleryButtons.forEach(button => button.addEventListener('click', () => {
           galleryButtons.forEach(item => item.setAttribute('aria-pressed', String(item === button)));
           galleryPhotos.forEach(photo => { photo.hidden = photo.dataset.galleryImage !== button.dataset.gallerySelect; });
+          setAvailability(card.dataset.productAvailable === 'true' && button.dataset.available === 'true');
         }));
       });
     </script>
