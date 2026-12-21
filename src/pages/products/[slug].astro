@@ -1,0 +1,279 @@
+---
+import { Image } from 'astro:assets';
+import { getCollection, render } from 'astro:content';
+import Bow from '../../components/Bow.astro';
+import Loading from '../../components/Loading.astro';
+import '../../styles/product-detail.css';
+
+export async function getStaticPaths() {
+  const products = await getCollection('products');
+  return products
+    .filter(product => !product.data.draft)
+    .map(product => ({ params: { slug: product.id }, props: { product } }));
+}
+
+const { product } = Astro.props;
+const category = (await getCollection('categories')).find(item => item.id === product.data.category);
+const { Content } = await render(product);
+
+const colors = product.data.colors ?? [];
+const gallery = product.data.gallery ?? [];
+const firstColorWithImage = colors.findIndex(color => color.image && color.available) !== -1
+  ? colors.findIndex(color => color.image && color.available)
+  : colors.findIndex(color => color.image);
+const initialColor = firstColorWithImage;
+const initialGallery = initialColor !== -1 || product.data.image ? -1 : (gallery.length > 0 ? 0 : -1);
+const initialSource = initialColor !== -1
+  ? `color-${initialColor}`
+  : product.data.image
+    ? 'main'
+    : initialGallery !== -1
+      ? `gallery-${initialGallery}`
+      : '';
+const isAvailable = product.data.available
+  && (initialColor === -1 || colors[initialColor].available)
+  && (initialGallery === -1 || gallery[initialGallery].available);
+
+const priceMatch = product.data.price?.match(/^(.+?)\s*(تومان)$/);
+const priceAmount = (priceMatch ? priceMatch[1] : product.data.price)?.replace(/[٬،]/g, ',') ?? '';
+const priceUnit = priceMatch?.[2];
+const pageTitle = [product.data.title, product.data.code].filter(Boolean).join(' ');
+const hasSummary = Boolean(product.data.summary);
+const hasDescriptionBody = Boolean(product.body?.trim());
+const hasDescriptionImage = Boolean(product.data.descriptionImage);
+const hasColorDescription = colors.some(color => color.description);
+---
+<!doctype html>
+<html lang="fa" dir="rtl">
+  <head>
+    <meta charset="UTF-8" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="description" content={product.data.summary ?? `${product.data.title}${product.data.brand ? ` از برند ${product.data.brand}` : ''} در فروشگاه Smeraldo`} />
+    <title>{pageTitle} | Smeraldo</title>
+  </head>
+  <body>
+    <Loading />
+    <header class="detail-header">
+      <div class="detail-shell detail-topbar">
+        <nav class="detail-breadcrumb" aria-label="مسیر صفحه">
+          <a href="/">خانه</a>
+          <span class="crumb-sep" aria-hidden="true">/</span>
+          {category && (
+            <>
+              <a href={`/category/${category.id}/`}>{category.data.nameFa}</a>
+              <span class="crumb-sep" aria-hidden="true">/</span>
+            </>
+          )}
+          <span aria-current="page">{product.data.title}</span>
+        </nav>
+        <a class="detail-brand" href="/" aria-label="Smeraldo home"><Bow strokeWidth={1.5} /> <span>Smeraldo</span></a>
+      </div>
+    </header>
+    <main class="detail-main" data-detail data-product-available={String(product.data.available)} data-price-amount={priceAmount}>
+      <div class="detail-shell detail-grid">
+        <section class="detail-copy" aria-labelledby="product-title">
+          <h1 id="product-title" dir="auto" lang={/[\u0600-\u06ff]/.test(product.data.title) ? 'fa' : 'en'}>{product.data.title}</h1>
+          {(product.data.brand || product.data.code || product.data.nameEn) && (
+            <p class="detail-meta">
+              {product.data.brand && <span>برند: <bdi class="latin" lang="en">{product.data.brand}</bdi></span>}
+              {product.data.code && <span>کد: {product.data.code}</span>}
+              {product.data.nameEn && (
+                <>
+                  {(product.data.brand || product.data.code) && <span class="detail-meta-sep" aria-hidden="true"></span>}
+                  <span class="latin" lang="en">{product.data.nameEn}</span>
+                </>
+              )}
+            </p>
+          )}
+          {product.data.price && (
+            <p class="detail-price">
+              <span class="detail-price-amount" data-price-value>{isAvailable ? priceAmount : 'ناموجود'}</span>
+              {priceUnit && <span class="detail-price-unit" data-price-unit hidden={!isAvailable}>{priceUnit}</span>}
+            </p>
+          )}
+          {hasSummary && (
+            <>
+              <hr class="detail-rule" />
+              <p class="detail-summary">{product.data.summary}</p>
+            </>
+          )}
+          {(hasSummary || hasDescriptionBody || hasColorDescription) && <hr class="detail-rule" />}
+          {(hasDescriptionBody || hasDescriptionImage) && (
+            <section class="detail-description">
+              {hasDescriptionBody && (
+                <>
+                  <h2 class="detail-description-title" id="description-heading">توضیحات محصول:</h2>
+                  <div class="detail-description-body" dir="auto" lang="fa"><Content /></div>
+                </>
+              )}
+              {product.data.descriptionImage && (
+                <Image
+                  src={product.data.descriptionImage}
+                  alt={`${product.data.title} - تصویر توضیحات محصول`}
+                  loading="lazy"
+                  class="detail-description-image"
+                />
+              )}
+            </section>
+          )}
+          {colors.map((color, index) => color.description && (
+            <section class="detail-description" data-color-description={index} hidden={initialColor !== index}>
+              <h2 class="detail-description-title">توضیحات محصول:</h2>
+              <div class="detail-description-body">
+                {color.descriptionTitle && <p><strong>{color.descriptionTitle}</strong></p>}
+                <p>{color.description}</p>
+              </div>
+            </section>
+          ))}
+        </section>
+        <section class="detail-media" aria-label="تصویر محصول">
+          <div class="detail-photo" data-detail-photo>
+            {product.data.image && <Image src={product.data.image} alt={product.data.title} loading="eager" fetchpriority="high" data-detail-image="main" hidden={initialSource !== 'main'} />}
+            {colors.map((color, index) => color.image && (
+              <Image
+                src={color.image}
+                alt={`${product.data.title} - ${color.name}`}
+                loading={initialSource === `color-${index}` ? 'eager' : 'lazy'}
+                data-detail-image={`color-${index}`}
+                hidden={initialSource !== `color-${index}`}
+              />
+            ))}
+            {colors.map((color, index) => color.modelImage && (
+              <Image
+                src={color.modelImage}
+                alt={`${product.data.title} ${color.name} ${['manicure-set', 'eyeshadow-palette'].includes(product.id) ? 'باز' : ['body-lotion', 'sheet-mask'].includes(product.id) ? 'نمای پشت' : 'روی دست'}`}
+                loading="lazy"
+                data-detail-image={`model-${index}`}
+                hidden
+              />
+            ))}
+            {gallery.map((item, index) => (
+              <Image
+                src={item.image}
+                alt={`${product.data.title} - ${item.label}`}
+                loading={initialSource === `gallery-${index}` ? 'eager' : 'lazy'}
+                data-detail-image={`gallery-${index}`}
+                hidden={initialSource !== `gallery-${index}`}
+              />
+            ))}
+            {!product.data.image && firstColorWithImage === -1 && gallery.length === 0 && <span class="detail-photo-empty">به‌زودی تصویر</span>}
+            {colors.map((color, index) => color.modelImage && (
+              <div class="detail-gallery-dots" role="group" aria-label={`تصاویر ${color.name}`} data-detail-color-gallery={index} hidden={initialColor !== index}>
+                <button
+                  type="button"
+                  data-detail-color-view={`color-${index}`}
+                  aria-label="عکس محصول"
+                  aria-pressed={initialSource === `color-${index}`}
+                  title="عکس محصول"
+                ></button>
+                <button
+                  type="button"
+                  data-detail-color-view={`model-${index}`}
+                  aria-label={product.id === 'manicure-set' ? 'ست باز' : product.id === 'eyeshadow-palette' ? 'سایه باز' : ['body-lotion', 'sheet-mask'].includes(product.id) ? 'نمای پشت' : 'عکس روی دست'}
+                  aria-pressed={initialSource === `model-${index}`}
+                  title={product.id === 'manicure-set' ? 'ست باز' : product.id === 'eyeshadow-palette' ? 'سایه باز' : ['body-lotion', 'sheet-mask'].includes(product.id) ? 'نمای پشت' : 'عکس روی دست'}
+                ></button>
+              </div>
+            ))}
+            {gallery.length > 1 && (
+              <div class="detail-gallery-dots" role="group" aria-label={`تصاویر ${product.data.title}`}>
+                {gallery.map((item, index) => (
+                  <button
+                    type="button"
+                    data-detail-gallery={index}
+                    data-available={item.available}
+                    aria-label={item.label}
+                    aria-pressed={initialGallery === index}
+                    title={item.label}
+                  ></button>
+                ))}
+              </div>
+            )}
+          </div>
+          {colors.length > 0 && (
+            <div class="detail-colors">
+              <p class="detail-colors-label">انتخاب رنگ</p>
+              <div class="detail-swatches" role="group" aria-label="انتخاب رنگ">
+                {colors.map((color, index) => color.image ? (
+                  <button
+                    type="button"
+                    class="detail-swatch"
+                    style={`--swatch: ${color.hex}`}
+                    title={color.name}
+                    aria-label={color.name}
+                    aria-pressed={initialColor === index}
+                    data-detail-color={index}
+                    data-available={color.available}
+                  ></button>
+                ) : (
+                  <span class="detail-swatch" style={`--swatch: ${color.hex}`} title={color.name} role="img" aria-label={color.name}></span>
+                ))}
+              </div>
+              <p class="detail-colors-hint">رنگ دلخواهت را انتخاب کن</p>
+            </div>
+          )}
+        </section>
+      </div>
+    </main>
+    <footer class="detail-footer">
+      <p dir="ltr"><a href="/">Smeraldo</a> <span class="heart" aria-hidden="true">♡</span> <span>Beauty begins here.</span></p>
+    </footer>
+    <script>
+      const detail = document.querySelector<HTMLElement>('[data-detail]');
+      if (detail) {
+        const productAvailable = detail.dataset.productAvailable === 'true';
+        const availablePriceAmount = detail.dataset.priceAmount ?? '';
+        const photoArea = detail.querySelector<HTMLElement>('[data-detail-photo]')!;
+        const photos = detail.querySelectorAll<HTMLImageElement>('[data-detail-image]');
+        const priceValue = detail.querySelector<HTMLElement>('[data-price-value]');
+        const priceUnit = detail.querySelector<HTMLElement>('[data-price-unit]');
+        const setAvailability = (available: boolean) => {
+          detail.classList.toggle('is-unavailable', !available);
+          if (!priceValue) return;
+          priceValue.textContent = available ? availablePriceAmount : 'ناموجود';
+          if (priceUnit) priceUnit.hidden = !available;
+        };
+        const showPhoto = (source: string) => {
+          photos.forEach(photo => { photo.hidden = photo.dataset.detailImage !== source; });
+          photoArea.classList.remove('is-swapping');
+          void photoArea.offsetWidth;
+          photoArea.classList.add('is-swapping');
+        };
+        const colorButtons = detail.querySelectorAll<HTMLButtonElement>('[data-detail-color]');
+        const setActiveColorGallery = (colorIndex: string, source: string) => {
+          detail.querySelectorAll<HTMLElement>('[data-detail-color-gallery]').forEach(gallery => {
+            const active = gallery.dataset.detailColorGallery === colorIndex;
+            gallery.hidden = !active;
+            if (active) {
+              gallery.querySelectorAll<HTMLButtonElement>('[data-detail-color-view]').forEach(view => {
+                view.setAttribute('aria-pressed', String(view.dataset.detailColorView === source));
+              });
+            }
+          });
+        };
+        colorButtons.forEach(button => button.addEventListener('click', () => {
+          const colorIndex = button.dataset.detailColor!;
+          colorButtons.forEach(item => item.setAttribute('aria-pressed', String(item === button)));
+          showPhoto(`color-${colorIndex}`);
+          setActiveColorGallery(colorIndex, `color-${colorIndex}`);
+          detail.querySelectorAll<HTMLElement>('[data-color-description]').forEach(description => {
+            description.hidden = description.dataset.colorDescription !== colorIndex;
+          });
+          setAvailability(productAvailable && button.dataset.available === 'true');
+        }));
+        detail.querySelectorAll<HTMLButtonElement>('[data-detail-color-view]').forEach(button => button.addEventListener('click', () => {
+          const source = button.dataset.detailColorView!;
+          showPhoto(source);
+          setActiveColorGallery(source.split('-')[1], source);
+        }));
+        const galleryButtons = detail.querySelectorAll<HTMLButtonElement>('[data-detail-gallery]');
+        galleryButtons.forEach(button => button.addEventListener('click', () => {
+          galleryButtons.forEach(item => item.setAttribute('aria-pressed', String(item === button)));
+          showPhoto(`gallery-${button.dataset.detailGallery}`);
+          setAvailability(productAvailable && button.dataset.available === 'true');
+        }));
+      }
+    </script>
+  </body>
+</html>

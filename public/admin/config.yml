@@ -15,6 +15,7 @@ collections:
     format: frontmatter
     fields:
       - { label: نام, name: title, widget: string }
+      - { label: نام انگلیسی, name: nameEn, widget: string, required: false }
       - { label: کد, name: code, widget: string, required: false }
       - { label: برند, name: brand, widget: string, required: false }
       - label: دسته‌بندی
@@ -23,6 +24,8 @@ collections:
         options: [accessories, cosmetics, hair-accessories, skin-care, girly-stuff]
       - { label: قیمت, name: price, widget: string, required: false }
       - { label: قیمت قبل از تخفیف, name: originalPrice, widget: string, required: false }
+      - { label: توضیح کوتاه, name: summary, widget: text, required: false }
+      - { label: تصویر بخش توضیحات, name: descriptionImage, widget: image, required: false }
       - { label: موجود است, name: available, widget: boolean, default: true }
       - { label: مخفی از سایت, name: draft, widget: boolean, default: false, required: false }
       - { label: عکس اصلی, name: image, widget: image, required: false }

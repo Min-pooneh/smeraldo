@@ -151,3 +151,10 @@ body{background:radial-gradient(circle at 97% 12%,#fff0e7 0,transparent 25rem),r
 .image-modal img.is-changing{animation:modal-image-change .3s ease-out}
 @keyframes modal-image-change{from{opacity:.45}to{opacity:1}}
 @media(max-width:700px){.image-modal{top:0;right:0;bottom:auto;left:0;height:100vh;height:100dvh;min-height:0;padding:24px}.image-modal-panel{position:absolute;top:50%;left:50%;max-height:calc(100dvh - 48px);transform:translate(-50%,-50%)}.image-modal img{width:min(90vw,calc(100dvh - 138px));height:min(90vw,calc(100dvh - 138px))}.image-modal-close{top:8px;right:8px}}
+
+/* Product cards link to their detail page. */
+.shop-card,.shop-photo{cursor:pointer}
+.shop-card h2 a{transition:color .2s ease}
+@media(hover:hover){.shop-card:hover h2 a{color:#b53c60}}
+.shop-card-details{text-align:center}
+.product-brand,.shop-price{justify-content:center}
