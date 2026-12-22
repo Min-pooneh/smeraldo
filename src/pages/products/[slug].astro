@@ -22,13 +22,13 @@ const firstColorWithImage = colors.findIndex(color => color.image && color.avail
   ? colors.findIndex(color => color.image && color.available)
   : colors.findIndex(color => color.image);
 const initialColor = firstColorWithImage;
-const initialGallery = initialColor !== -1 || product.data.image ? -1 : (gallery.length > 0 ? 0 : -1);
+const initialGallery = initialColor !== -1 ? -1 : (gallery.length > 0 ? 0 : -1);
 const initialSource = initialColor !== -1
   ? `color-${initialColor}`
-  : product.data.image
-    ? 'main'
-    : initialGallery !== -1
-      ? `gallery-${initialGallery}`
+  : initialGallery !== -1
+    ? `gallery-${initialGallery}`
+    : product.data.image
+      ? 'main'
       : '';
 const isAvailable = product.data.available
   && (initialColor === -1 || colors[initialColor].available)
