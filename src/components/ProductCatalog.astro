@@ -101,7 +101,6 @@ const renderedProducts = products.map(product => ({ product }));
           </div>
           <div class="shop-card-details">
             <h2 dir="auto" lang={/[\u0600-\u06ff]/.test(product.data.title) ? 'fa' : 'en'}><a href={`/products/${product.id}/`}>{product.data.title}</a></h2>
-            {product.data.brand && <p class="product-brand" dir="rtl"><span lang="fa">برند</span><span class="brand-colon" lang="en">:</span> <bdi>{product.data.brand}</bdi></p>}
             {product.data.code && <p class="product-brand" dir="rtl" lang="fa">کد: {product.data.code}</p>}
             {product.data.price && <p class="shop-price" dir="auto" data-price data-available-price={product.data.price}><span lang={isUnavailable || /[\u0600-\u06ff]/.test(product.data.price) ? 'fa' : 'en'}>{isUnavailable ? 'ناموجود' : product.data.price.split(/([٬،,])/).map(part => /^[٬،,]$/.test(part) ? <span class="price-separator" lang="en">,</span> : part)}</span>{product.data.originalPrice && <del data-original-price hidden={isUnavailable} lang={/[\u0600-\u06ff]/.test(product.data.originalPrice) ? 'fa' : 'en'}>{product.data.originalPrice.split(/([٬،,])/).map(part => /^[٬،,]$/.test(part) ? <span class="price-separator" lang="en">,</span> : part)}</del>}</p>}
           </div>
